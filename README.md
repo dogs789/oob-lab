@@ -54,7 +54,7 @@ docker compose exec attacker python verify.py
 |---|---|---|
 | `oob-listener` | 자체 DNS(53)+HTTP(80) 콜백 수신·로깅, base32/64 exfil 디코드, 조회 API(8081) | `oob-listener/` |
 | `web` | 의도적 취약 웹서버 (`/ping?host=` → OS 커맨드 인젝션) | `vuln-app/` |
-| `waf` | ModSecurity + OWASP CRS 리버스 프록시 | `owasp/modsecurity-crs:4.7.0-nginx` |
+| `waf` | ModSecurity + OWASP CRS 리버스 프록시 | `owasp/modsecurity-crs:nginx` |
 | `attacker` | 공격 트래픽 생성 + 검증기(`verify.py`) | `attacker/` |
 | `capture` | 웹서버 netns에서 tcpdump → egress ground truth (`_data/egress.pcap`) | `capture/` |
 
