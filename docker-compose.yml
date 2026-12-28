@@ -1,0 +1,66 @@
+# OOB callback attack reproduction lab -- ISOLATED.
+# The lab network is marked `internal: true`: containers have NO route to the
+# internet, so every DNS/HTTP OOB callback can only land on the in-lab listener.
+# Nothing in here can reach a real external system.
+services:
+
+  oob-listener:
+    build: ./oob-listener
+    environment:
+      LISTENER_IP: "172.28.0.10"
+      OOB_ZONE: "oob.lab"
+    volumes:
+      - ./_data:/data
+    ports:
+      - "8081:8081"   # admin/query API exposed to host for manual inspection
+    networks:
+      labnet:
+        ipv4_address: 172.28.0.10
+
+  web:                 # deliberately vulnerable web server (behind the WAF)
+    build: ./vuln-app
+    dns:
+      - "172.28.0.10"  # its resolver is the OOB listener -> *.oob.lab stays in-lab
+    networks:
+      labnet:
+        ipv4_address: 172.28.0.30
+
+  waf:                 # ModSecurity + OWASP CRS, reverse-proxying to `web`
+    image: owasp/modsecurity-crs:4.7.0-nginx
+    environment:
+      BACKEND: "http://web:8080"
+      PORT: "8080"                    # WAF listens on 8080 inside the lab
+      MODSEC_RULE_ENGINE: "On"        # set "DetectionOnly" to log-but-not-block
+      PARANOIA: "1"
+      ANOMALY_INBOUND: "5"
+      ANOMALY_OUTBOUND: "4"
+    ports:
+      - "8080:8080"    # front door exposed to host for manual testing
+    depends_on: [web]
+    networks:
+      labnet:
+        ipv4_address: 172.28.0.20
+
+  attacker:            # traffic generator + verifier
+    build: ./attacker
+    depends_on: [waf, oob-listener]
+    networks:
+      labnet:
+        ipv4_address: 172.28.0.40
+
+  capture:             # egress ground truth: tcpdump inside the web server's netns
+    build: ./capture
+    environment:
+      LISTENER_IP: "172.28.0.10"
+    network_mode: "service:web"
+    cap_add: [NET_ADMIN, NET_RAW]
+    volumes:
+      - ./_data:/data
+    depends_on: [web]
+
+networks:
+  labnet:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16
