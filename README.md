@@ -136,7 +136,16 @@ docker compose down -v
 - WAF `MODSEC_RULE_ENGINE: On`이면 일부 페이로드는 `waf=BLOCKED (403)`로 바뀐다.
   → 공격이 **앱에 도달하기 전에 WAF에서 끊겼음**을 뜻하며, 그때는 OOB 히트도 없다.
 - `DetectionOnly`로 바꾸면 WAF가 로깅만 하고 통과시켜, 탐지는 되지만 OOB가 실제 발생하는
-  상황을 관찰할 수 있다.
+  상황을 관찰할 수 있다. 기본값은 `On`(차단)이며 환경변수로 토글한다:
+
+  ```bash
+  # 차단 모드 (기본): 공격이 WAF에서 403
+  docker compose up -d --force-recreate waf
+
+  # 탐지 전용 모드: 공격이 앱까지 통과 -> 프런트 200 + OOB 히트가 보인다
+  MODSEC_RULE_ENGINE=DetectionOnly docker compose up -d --force-recreate waf
+  docker compose exec attacker python verify.py
+  ```
 
 ### 판정 규칙 요약
 | 프런트 | OOB 히트 | 결론 |

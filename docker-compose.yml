@@ -30,7 +30,7 @@ services:
     environment:
       BACKEND: "http://web:8080"
       PORT: "8080"                    # WAF listens on 8080 inside the lab
-      MODSEC_RULE_ENGINE: "On"        # set "DetectionOnly" to log-but-not-block
+      MODSEC_RULE_ENGINE: "${MODSEC_RULE_ENGINE:-On}"        # set "DetectionOnly" to log-but-not-block
       PARANOIA: "1"
       ANOMALY_INBOUND: "5"
       ANOMALY_OUTBOUND: "4"
